@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SaccaraScan | Escáner de documentos a PDF</title>
+<meta name="description" content="Escanea documentos con el teléfono y conviértelos en PDF. Un servicio de SaccaraSoft.">
+<meta name="theme-color" content="#040711">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root { color-scheme: dark; --bg: #040711; --panel: #0d1424; --line: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
+          --cyan: #00f2fe; --green: #00ff87; --grad: linear-gradient(90deg, var(--cyan), var(--green)); accent-color: var(--cyan); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); }
+  body { font: 16px/1.4 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; color: var(--text);
+         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width: 480px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: #fff; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 44px; height: 44px; border-radius: 11px; border: 1px solid var(--line); }
+  h1 b { font-weight: inherit; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 14px; border: 1px solid var(--line);
+         border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .btn.primary { background: var(--grad); border: 0; color: var(--bg); font-weight: 700; }
+  .btn:disabled { opacity: .35; }
+  .btn:focus-within, .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  #empty { margin: 0; color: var(--muted); text-align: center; padding: 24px 0; }
+  #pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; counter-reset: p; }
+  #pages li { position: relative; counter-increment: p; }
+  #pages img { width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  #pages li::after { content: counter(p); position: absolute; left: 6px; bottom: 6px; background: #040711cc; color: #fff; font-size: 12px; padding: 1px 7px; border-radius: 10px; }
+  #pages button { position: absolute; top: -8px; right: -8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #dc2626; color: #fff; font-size: 16px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 0; padding: 8px 14px; }
+  legend { font-weight: 600; padding: 0 4px; }
+  fieldset label { display: flex; gap: 10px; align-items: center; min-height: 48px; }
+  fieldset input { width: 22px; height: 22px; }
+  small { display: block; color: var(--muted); }
+  #result { background: #04201c; border: 1px solid #0f766e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  #result p { margin: 0; }
+  footer { text-align: center; font-size: 14px; color: var(--muted); }
+  footer a { display: inline-block; padding: 12px 0; color: var(--cyan); }
+  #crop { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; gap: 10px;
+          padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px); }
+  #crop p { margin: 0; text-align: center; font-size: 14px; color: #cbd5e1; }
+  #view { flex: 1; min-height: 0; width: 100%; touch-action: none; }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .seg label { flex: 1; text-align: center; padding: 10px 0; border-radius: 9px; font-weight: 600; font-size: 14px; }
+  .seg label:has(input:checked) { background: var(--grad); color: var(--bg); }
+  .seg label:has(input:focus-visible) { outline: 3px solid #fff; }
+  .link { background: none; border: 0; padding: 12px 0; font: inherit; color: var(--cyan); text-decoration: underline; cursor: pointer; }
+  .sheet { width: 100%; height: 100%; max-width: 480px; max-height: none; margin: 0 auto; border: 0; background: var(--bg); color: var(--text);
+           padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .sheet[open] { display: flex; flex-direction: column; gap: 12px; }
+  .sheet::backdrop { background: var(--bg); }
+  .sheet h2 { margin: 0; font-size: 21px; color: #fff; }
+  .sheet h3 { margin: 18px 0 4px; font-size: 16px; color: #fff; }
+  .sheet p { margin: 0 0 8px; }
+  .sheet form { display: flex; flex-direction: column; gap: 12px; }
+  .sheet form label { font-weight: 600; }
+  .sheet input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1px solid #475569; border-radius: 10px;
+                 background: var(--panel); color: var(--text); font: inherit; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .notice { padding: 10px 12px; border: 1px solid var(--cyan); border-radius: 10px; }
+  #account { overflow-y: auto; }
+  #account > .btn:last-child { margin-top: auto; flex-shrink: 0; }
+  #userbtn { margin: 0; text-align: center; padding: 4px 0; }
+  #termstext { flex: 1; min-height: 0; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 15px; }
+  #termstext a { color: var(--cyan); }
+  #busy { background: var(--panel); color: var(--text); border: 1px solid var(--cyan); padding: 18px 22px; border-radius: 12px; font-weight: 600; }
+  #busy::backdrop { background: #040711cc; }
+  #busy p { margin: 0; }
+</style>
+</head>
+<body>
+<main id="home">
+  <h1><img src="icon.svg" alt=""><span>Saccara<b>Scan</b></span></h1>
+  <div class="row">
+    <label class="btn primary">📷 Escanear<input id="cam" class="sr" type="file" accept="image/*" capture="environment"></label>
+    <label class="btn">🖼️ Galería<input id="gal" class="sr" type="file" accept="image/*"></label>
+  </div>
+  <button id="userbtn" class="link">Entrar o crear cuenta</button>
+  <p id="empty">Todavía no hay páginas. Escanea la primera.</p>
+  <ol id="pages" aria-label="Páginas"></ol>
+  <fieldset>
+    <legend>Tipo de PDF</legend>
+    <label><input type="radio" name="mode" value="5mb" checked><span>Máximo 5 MB<small>Para correo y formularios</small></span></label>
+    <label><input type="radio" name="mode" value="hq"><span>Alta calidad<small>Resolución completa, sin límite de tamaño</small></span></label>
+  </fieldset>
+  <button id="make" class="btn primary" disabled>Crear PDF</button>
+  <div id="result" hidden aria-live="polite">
+    <p id="resinfo"></p>
+    <button id="share" class="btn primary">Compartir</button>
+    <a id="download" class="btn">Descargar</a>
+  </div>
+  <footer>Un servicio de <a href="https://saccarasoft.com" target="_blank" rel="noopener">SaccaraSoft</a><br><button id="readterms" class="link">Términos y privacidad</button></footer>
+</main>
+
+<section id="crop" hidden aria-label="Recortar página">
+  <p>Arrastra las esquinas a los bordes del documento</p>
+  <canvas id="view"></canvas>
+  <div class="seg" role="radiogroup" aria-label="Filtro">
+    <label><input class="sr" type="radio" name="filter" value="doc" checked>Documento</label>
+    <label><input class="sr" type="radio" name="filter" value="color">Imagen</label>
+  </div>
+  <div class="row">
+    <button id="cancel" class="btn">Cancelar</button>
+    <button id="ok" class="btn primary">Usar página</button>
+  </div>
+</section>
+
+<dialog id="terms" class="sheet" aria-labelledby="termstitle">
+  <h2 id="termstitle">Términos y privacidad</h2>
+  <div id="termstext" tabindex="0">
+    <p><strong>En resumen:</strong> tus documentos se procesan en tu teléfono y no los recibimos. Solo guardamos tu correo, cuántos escaneos hiciste y el estado de tu plan. Tú decides dónde guardarlos y con quién compartirlos.</p>
+    <h3>1. Quién presta el servicio</h3>
+    <p>SaccaraScan es un servicio de SaccaraSoft, Tucumán, Argentina. Contacto: <a href="mailto:admin@saccarasoft.com">admin@saccarasoft.com</a>.</p>
+    <h3>2. Qué hace</h3>
+    <p>Permite fotografiar o elegir imágenes de documentos, recortarlas, mejorar su lectura y crear archivos PDF para guardar o compartir.</p>
+    <h3>3. Tus documentos</h3>
+    <p>Las imágenes y los PDF se procesan en tu dispositivo. SaccaraSoft no los recibe, no los ve y no guarda copias. Siguen siendo tuyos.</p>
+    <p>Las páginas que no hayas guardado se pierden al cerrar o recargar la app. Guarda tu PDF antes de salir.</p>
+    <h3>4. Guardar y compartir</h3>
+    <p>Tú eliges el destino del PDF. Si lo envías a otra aplicación, como WhatsApp, Drive o tu correo, se aplican las condiciones y la privacidad de esa aplicación.</p>
+    <h3>5. Tu cuenta y tus datos</h3>
+    <p>Para escanear necesitas una cuenta y conexión a internet. Guardamos tu correo, tu contraseña cifrada, la cantidad de escaneos, la versión de los términos que aceptaste y cuándo, y, si te suscribes, el correo de Mercado Pago y el identificador de la suscripción. Los usamos para darte acceso, contar tus escaneos y gestionar tu plan. No usamos publicidad ni herramientas de seguimiento.</p>
+    <p>Netlify aloja la app y las cuentas, y puede hacerlo en servidores fuera de Argentina. Mercado Pago procesa los pagos; nosotros no vemos los datos de tu tarjeta. Google Fonts entrega la tipografía y jsDelivr, el generador de PDF. Estos proveedores pueden recibir datos técnicos como tu dirección IP, pero no tus documentos.</p>
+    <p>En tu dispositivo guardamos los archivos de la app, tu sesión y la aceptación de estos términos. Puedes pedir una copia, una corrección o la eliminación de tu cuenta escribiendo al correo de contacto.</p>
+    <h3>6. Uso permitido</h3>
+    <p>Usa la app solo con documentos que tengas derecho a copiar y compartir. No la uses para falsificar documentos ni para otros fines ilegales.</p>
+    <h3>7. Revisa el resultado</h3>
+    <p>Los filtros y la compresión pueden alterar colores o detalles, y el modo de 5 MB puede pasar páginas a gris. Revisa el PDF antes de usarlo y conserva el original. Un escaneo no reemplaza una copia certificada cuando esta sea obligatoria.</p>
+    <h3>8. Responsabilidad</h3>
+    <p>Trabajamos para que la app funcione bien, pero no podemos garantizar que esté siempre disponible o libre de errores. Nada de estos términos limita los derechos que la ley te reconoce como consumidor.</p>
+    <h3>9. Planes y precio</h3>
+    <p><strong>Gratis:</strong> 25 escaneos en total por persona y PDF de una hoja. <strong>Plan mensual:</strong> 25 escaneos por mes calendario y PDF de varias hojas. Los que no uses no pasan al mes siguiente.</p>
+    <p>Cada página que agregas con "Usar página" cuenta como un escaneo, aunque después la borres.</p>
+    <p>El precio, en pesos argentinos, se muestra antes de suscribirte. <strong>El plan se renueva y se cobra automáticamente cada mes</strong> por Mercado Pago hasta que lo canceles. Si el precio cambia, te avisaremos por correo antes de aplicarlo a tu suscripción.</p>
+    <p>Puedes cancelar cuando quieras desde "Tu cuenta" en la app. No habrá más cobros y conservas el plan hasta terminar el mes que ya pagaste. También puedes arrepentirte de la contratación dentro de los 10 días, sin costo, escribiendo al correo de contacto.</p>
+    <h3>10. Cambios</h3>
+    <p>Si cambiamos estos términos de forma importante, te pediremos que aceptes la nueva versión antes de seguir escaneando.</p>
+    <h3>11. Ley aplicable y tus derechos</h3>
+    <p>Se aplican las leyes de la República Argentina, sin perjuicio de las normas de protección al consumidor del lugar donde vives. Por consultas o para ejercer tus derechos sobre tus datos personales, escríbenos al correo indicado arriba.</p>
+  </div>
+  <small id="termsinfo"></small>
+  <div class="row">
+    <button id="termsclose" class="btn"></button>
+    <button id="termsaccept" class="btn primary">Aceptar y seguir</button>
+  </div>
+</dialog>
+
+<dialog id="account" class="sheet" aria-labelledby="accounttitle">
+  <h2 id="accounttitle">Tu cuenta</h2>
+  <p id="accountnotice" class="notice" role="status" hidden></p>
+
+  <form id="loginform">
+    <p>Con tu cuenta gratis tienes 25 escaneos. Tus documentos no se suben: solo contamos cuántos haces.</p>
+    <label>Correo<input id="email" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary">Entrar</button>
+    <button id="signup" type="button" class="btn">Crear cuenta</button>
+    <button id="forgot" type="button" class="link">Olvidé mi contraseña</button>
+  </form>
+
+  <form id="newpassform">
+    <label>Nueva contraseña<input id="newpass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="btn primary">Guardar contraseña</button>
+  </form>
+
+  <div id="plan">
+    <p id="planemail"></p>
+    <div class="card">
+      <h3 id="planname" style="margin-top:0"></h3>
+      <p id="planusage"></p>
+      <p id="planrenew"></p>
+    </div>
+    <form id="subscribeform">
+      <h3>Plan mensual</h3>
+      <p>25 escaneos por mes y PDF de varias hojas, a los que puedes ir agregando escaneos.</p>
+      <p id="planprice"></p>
+      <label>Correo de tu cuenta de Mercado Pago<input id="mpemail" type="email" autocomplete="email" required></label>
+      <small>Tiene que ser el mismo con el que entras a Mercado Pago; si no, el pago se rechaza.</small>
+      <button class="btn primary">Suscribirme</button>
+    </form>
+    <a id="paylink" class="btn primary" target="_blank" rel="noopener">Continuar en Mercado Pago</a>
+    <button id="cancelsub" class="link">Cancelar suscripción</button>
+    <button id="logout" class="link">Cerrar sesión</button>
+  </div>
+  <button id="accountclose" class="btn">Volver</button>
+</dialog>
+
+<dialog id="busy"><p id="busytext" role="status" tabindex="-1"></p></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="identity.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
