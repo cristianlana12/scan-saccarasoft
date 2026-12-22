@@ -39,6 +39,30 @@ for (let p = 0; p < D * D; p++) { const ink = p % D === 30; pale.set(ink ? [140,
 c.enhance(pale, D, D, 'doc');
 assert(pale[(30 * D + 30) * 4] < 60 && pale[(30 * D + 50) * 4] === 255, 'la lapicera clara queda oscura');
 
+// Una sombra de borde marcado desaparece y lo escrito dentro de ella sigue oscuro.
+const S = 200, shade = new Uint8ClampedArray(S * S * 4);
+for (let p = 0; p < S * S; p++) {
+  const x = p % S, k = Math.min(1, Math.max(0.5, 0.5 + (x - 95) / 20)), v = (x === 40 || x === 160 ? 90 : 210) * k;
+  shade.set([v, v, v, 255], p * 4);
+}
+c.enhance(shade, S, S, 'doc');
+for (let x = 3; x < S - 3; x++) {
+  const v = shade[(100 * S + x) * 4];
+  assert(x === 40 || x === 160 ? v < 60 : v > 235, `sombra en x=${x}: ${v}`);
+}
+
+// En papel amarillento, el papel sale blanco, el texto negro y la firma sigue azul.
+const letter = new Uint8ClampedArray(S * S * 4);
+for (let p = 0; p < S * S; p++) {
+  const x = p % S;
+  letter.set(x === 60 || x === 61 ? [45, 42, 38, 255] : x === 140 || x === 141 ? [50, 65, 140, 255] : [215, 205, 180, 255], p * 4);
+}
+c.enhance(letter, S, S, 'doc');
+const at = (x) => [...letter.slice((100 * S + x) * 4, (100 * S + x) * 4 + 3)];
+assert.deepStrictEqual(at(100), [255, 255, 255], 'papel blanco');
+assert(Math.max(...at(60)) < 20, `texto negro: ${at(60)}`);
+assert(at(140)[2] > 120 && at(140)[0] < 40, `firma azul: ${at(140)}`);
+
 // Ajuste a 5 MB: elige la mayor calidad que cabe y falla si no hay forma.
 const fake = async (side, q, gray) => ({ bytes: { length: side * side * q * (gray ? 0.5 : 1) }, side, q, gray });
 (async () => {
